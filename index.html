@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>PurchasePro — Import Data Pembelian</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0F172A;--sidebar:#1E293B;--card:#1E293B;--border:#334155;
+  --text:#E2E8F0;--muted:#64748B;--sub:#94A3B8;
+  --blue:#3B82F6;--green:#10B981;--amber:#F59E0B;--rose:#F43F5E;
+  --purple:#A78BFA;--teal:#14B8A6;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+.topbar{background:var(--sidebar);border-bottom:1px solid var(--border);padding:0 20px;height:54px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100}
+.brand-icon{width:32px;height:32px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.topbar-title{font-size:15px;font-weight:700;color:#F1F5F9}
+.topbar-sub{font-size:11px;color:var(--muted)}
+
+.content{padding:20px;max-width:1400px;margin:0 auto}
+.page-title{font-size:20px;font-weight:700;color:#F1F5F9;margin-bottom:4px}
+.page-sub{font-size:12px;color:var(--muted);margin-bottom:20px}
+
+/* STEP INDICATOR */
+.steps{display:flex;align-items:center;gap:0;margin-bottom:24px;overflow-x:auto;padding-bottom:4px}
+.step{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:8px;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;cursor:default}
+.step.active{background:rgba(59,130,246,.15);color:var(--blue)}
+.step.done{color:var(--green)}
+.step-num{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:var(--border);color:var(--muted);flex-shrink:0}
+.step.active .step-num{background:var(--blue);color:#fff}
+.step.done .step-num{background:var(--green);color:#fff}
+.step-sep{width:24px;height:2px;background:var(--border);flex-shrink:0}
+.step.done+.step-sep,.step.active+.step-sep{background:var(--blue)}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px}
+.card-title{font-size:14px;font-weight:700;color:#F1F5F9;margin-bottom:4px}
+.card-sub{font-size:12px;color:var(--muted);margin-bottom:16px}
+
+/* PERIODE FORM */
+.periode-form{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-label{font-size:12px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:6px}
+.form-label i{font-size:14px}
+.form-input{background:#0F172A;border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-size:13px;outline:none;width:100%;transition:border-color .15s}
+.form-input:focus{border-color:var(--blue)}
+.form-input::-webkit-calendar-picker-indicator{filter:invert(.5)}
+.periode-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.3);border-radius:8px;padding:6px 12px;font-size:12px;color:var(--blue);font-weight:600}
+@media(max-width:640px){.periode-form{grid-template-columns:1fr}}
+
+/* DROPZONE */
+.dropzone{border:2px dashed var(--border);border-radius:12px;padding:40px 20px;text-align:center;cursor:pointer;transition:.2s;position:relative}
+.dropzone:hover,.dropzone.drag{border-color:var(--blue);background:rgba(59,130,246,.05)}
+.dropzone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.dz-icon{font-size:48px;color:var(--muted);margin-bottom:12px}
+.dz-title{font-size:15px;font-weight:600;color:var(--sub);margin-bottom:6px}
+.dz-sub{font-size:12px;color:var(--muted)}
+.dz-formats{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.fmt-badge{background:#0F172A;border:1px solid var(--border);border-radius:6px;padding:3px 10px;font-size:11px;color:var(--sub)}
+
+/* FILE INFO */
+.file-info{background:#0F172A;border:1px solid var(--border);border-radius:10px;padding:14px 16px;display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.file-icon-wrap{width:40px;height:40px;background:rgba(59,130,246,.15);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.file-name{font-size:13px;font-weight:600;color:#F1F5F9}
+.file-meta{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* PROGRESS */
+.progress-bar-wrap{background:#0F172A;border-radius:6px;height:8px;overflow:hidden;margin:8px 0}
+.progress-bar-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--blue),var(--teal));transition:width .3s}
+
+/* STATS GRID */
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+.stat-card{background:#0F172A;border:1px solid var(--border);border-radius:10px;padding:14px 16px;text-align:center}
+.stat-val{font-size:26px;font-weight:700;margin-bottom:2px}
+.stat-label{font-size:11px;color:var(--muted)}
+
+/* PREVIEW TABLE */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;min-width:700px}
+th{font-size:10px;color:var(--muted);font-weight:700;text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--bg);position:sticky;top:0}
+td{font-size:12px;color:var(--text);padding:7px 10px;border-bottom:1px solid #1E293B;vertical-align:middle}
+tr:hover td{background:rgba(255,255,255,.02)}
+tr:last-child td{border-bottom:none}
+.td-sku{font-family:monospace;font-size:10px;color:var(--sub);background:#0F172A;border:1px solid var(--border);border-radius:4px;padding:2px 6px;display:inline-block;white-space:nowrap}
+.td-id{font-family:monospace;font-size:10px;color:var(--purple)}
+
+/* FILTER BAR */
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.filter-select{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 12px;color:var(--text);font-size:12px;outline:none;cursor:pointer;min-width:140px}
+.filter-input{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 12px;color:var(--text);font-size:12px;outline:none;flex:1;min-width:160px}
+.filter-input::placeholder{color:var(--muted)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:.15s;white-space:nowrap}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:#2563EB}
+.btn-primary:disabled{background:#334155;color:var(--muted);cursor:not-allowed}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--sub)}
+.btn-ghost:hover{background:var(--border);color:var(--text)}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:hover{background:#059669}
+.btn-green:disabled{background:#334155;color:var(--muted);cursor:not-allowed}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;border-radius:5px;padding:2px 8px;font-size:10px;font-weight:700;white-space:nowrap}
+
+/* CATEGORY COLOR MAP */
+.cat-BRGR{background:rgba(59,130,246,.15);color:#60A5FA;border:1px solid rgba(59,130,246,.3)}
+.cat-NGT{background:rgba(16,185,129,.15);color:#34D399;border:1px solid rgba(16,185,129,.3)}
+.cat-SSIS,.cat-SOS{background:rgba(245,158,11,.15);color:#FCD34D;border:1px solid rgba(245,158,11,.3)}
+.cat-GRG{background:rgba(167,139,250,.15);color:#A78BFA;border:1px solid rgba(167,139,250,.3)}
+.cat-OI{background:rgba(20,184,166,.15);color:#2DD4BF;border:1px solid rgba(20,184,166,.3)}
+.cat-KLT{background:rgba(244,63,94,.15);color:#FB7185;border:1px solid rgba(244,63,94,.3)}
+.cat-MNM,.cat-FROZEN,.cat-ICE,.cat-RTI,.cat-HWN,.cat-FRT,.cat-GMS,.cat-DPR,.cat-BMB,.cat-KTG,.cat-PB,.cat-PLK,.cat-PP,.cat-SYR{background:rgba(100,116,139,.15);color:#94A3B8;border:1px solid rgba(100,116,139,.3)}
+
+/* SUMMARY PANEL */
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.sum-card{background:#0F172A;border-radius:10px;padding:14px;border:1px solid var(--border)}
+.sum-val{font-size:20px;font-weight:700;color:#F1F5F9}
+.sum-label{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* SUPPLIER BREAKDOWN */
+.sup-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #1E293B}
+.sup-row:last-child{border-bottom:none}
+.sup-name{font-size:12px;font-weight:600;flex:1;min-width:120px}
+.sup-bar-wrap{flex:2;min-width:80px}
+.sup-val{font-size:12px;font-weight:600;color:#F1F5F9;white-space:nowrap;text-align:right;min-width:90px}
+.sup-qty{font-size:11px;color:var(--muted);white-space:nowrap;text-align:right;min-width:60px}
+
+/* LOG */
+.log-box{background:#0F172A;border:1px solid var(--border);border-radius:8px;padding:12px;font-family:monospace;font-size:11px;max-height:180px;overflow-y:auto;color:var(--sub)}
+.log-ok{color:var(--green)}
+.log-warn{color:var(--amber)}
+.log-err{color:var(--rose)}
+.log-info{color:var(--blue)}
+
+/* ALERTS */
+.alert{border-radius:8px;padding:12px 14px;font-size:12px;margin-bottom:12px;display:flex;gap:10px;align-items:flex-start}
+.alert-green{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:#34D399}
+.alert-amber{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:#FCD34D}
+.alert-blue{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.3);color:#60A5FA}
+
+/* PAGINATION */
+.pagination{display:flex;justify-content:space-between;align-items:center;margin-top:12px;flex-wrap:wrap;gap:8px}
+.page-info{font-size:12px;color:var(--muted)}
+.page-btns{display:flex;gap:6px}
+.page-btn{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:5px 12px;color:var(--sub);cursor:pointer;font-size:12px;transition:.15s}
+.page-btn:hover{background:var(--border)}
+.page-btn.cur{background:var(--blue);color:#fff;border-color:var(--blue)}
+.page-btn:disabled{opacity:.3;cursor:default}
+
+/* SECTION TABS */
+.tabs{display:flex;gap:2px;background:#0F172A;border-radius:8px;padding:4px;margin-bottom:16px;overflow-x:auto}
+.tab{padding:7px 14px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;transition:.15s}
+.tab.active{background:var(--blue);color:#fff}
+
+/* EXPORT BTNS */
+.export-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fade-up{animation:fadeUp .2s ease forwards}
+.spinning{animation:spin .8s linear infinite;display:inline-block}
+.hidden{display:none!important}
+
+/* RESPONSIVE */
+@media(max-width:640px){
+  .content{padding:12px}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .summary-grid{grid-template-columns:1fr 1fr}
+  .summary-grid .sum-card:last-child{grid-column:span 2}
+  .page-title{font-size:17px}
+  .btn{padding:9px 14px;font-size:12px}
+  .topbar{padding:0 12px}
+}
+@media(min-width:768px){
+  .stats-grid{grid-template-columns:repeat(4,1fr)}
+  .summary-grid{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="brand-icon"><i class="ti ti-shopping-cart" style="color:#fff;font-size:17px"></i></div>
+  <div>
+    <div class="topbar-title">PurchasePro</div>
+    <div class="topbar-sub">Import Data Pembelian</div>
+  </div>
+  <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+    <span id="status-badge" class="badge" style="background:rgba(100,116,139,.2);color:var(--sub);border:1px solid var(--border)">Belum Ada Data</span>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+  <div class="page-title">Import Data Pembelian Massal</div>
+  <div class="page-sub">Upload file Excel pembelian barang — format otomatis terdeteksi sesuai template PurchasePro</div>
+
+  <!-- STEP INDICATOR -->
+  <div class="steps" id="step-bar">
+    <div class="step active" id="step1"><div class="step-num">1</div> Upload File</div>
+    <div class="step-sep"></div>
+    <div class="step" id="step2"><div class="step-num">2</div> Preview & Validasi</div>
+    <div class="step-sep"></div>
+    <div class="step" id="step3"><div class="step-num">3</div> Analisa Data</div>
+    <div class="step-sep"></div>
+    <div class="step" id="step4"><div class="step-num">4</div> Selesai</div>
+  </div>
+
+  <!-- PANEL 1: UPLOAD -->
+  <div id="panel-upload">
+    <div class="card">
+      <div class="card-title">Upload File Excel</div>
+      <div class="card-sub">Mendukung format .xlsx dan .xls — sesuai template Laporan Pembelian PurchasePro</div>
+
+      <!-- PERIODE INPUT -->
+      <div class="periode-form">
+        <div class="form-group">
+          <label class="form-label"><i class="ti ti-calendar-event"></i> Tanggal Mulai <span style="color:var(--rose)">*</span></label>
+          <input type="date" id="tgl-mulai" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label"><i class="ti ti-calendar-due"></i> Tanggal Selesai <span style="color:var(--rose)">*</span></label>
+          <input type="date" id="tgl-selesai" class="form-input" required>
+        </div>
+      </div>
+      <div id="periode-warning" style="display:none" class="alert alert-amber" style="margin-bottom:16px">
+        <i class="ti ti-alert-triangle" style="font-size:16px;flex-shrink:0"></i>
+        <div>Harap isi <strong>Tanggal Mulai</strong> dan <strong>Tanggal Selesai</strong> sebelum upload file.</div>
+      </div>
+
+      <div class="alert alert-blue">
+        <i class="ti ti-info-circle" style="font-size:16px;flex-shrink:0;margin-top:1px"></i>
+        <div><strong>Format yang didukung:</strong> File dengan kolom ID SUPPLIER · NAMA SUPPLIER · KATEGORI · SKU · BARANG · PEMBELIAN (JUMLAH) · PEMBELIAN (NILAI). Baris TOTAL akan difilter otomatis.</div>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="file-input" accept=".xlsx,.xls" onchange="handleFile(this.files[0])">
+        <div class="dz-icon"><i class="ti ti-file-spreadsheet"></i></div>
+        <div class="dz-title">Drag & drop file Excel di sini</div>
+        <div class="dz-sub">atau klik untuk memilih file</div>
+        <div class="dz-formats">
+          <span class="fmt-badge">.xlsx</span>
+          <span class="fmt-badge">.xls</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Panduan Format File</div>
+      <div class="card-sub">Kolom yang diperlukan dalam sheet Excel</div>
+      <div class="table-wrap">
+        <table style="min-width:400px">
+          <thead><tr><th>No</th><th>Nama Kolom</th><th>Contoh Nilai</th><th>Keterangan</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><code style="color:var(--blue)">ID SUPPLIER</code></td><td style="font-family:monospace;font-size:11px;color:var(--purple)">SP00000001</td><td style="color:var(--muted)">Kode unik supplier</td></tr>
+            <tr><td>2</td><td><code style="color:var(--blue)">NAMA SUPPLIER</code></td><td>AULIA FROZEN FOOD</td><td style="color:var(--muted)">Nama lengkap supplier</td></tr>
+            <tr><td>3</td><td><code style="color:var(--blue)">KATEGORI</code></td><td><span class="badge cat-NGT">NGT</span> <span class="badge cat-SSIS">SSIS</span></td><td style="color:var(--muted)">Kode grup barang</td></tr>
+            <tr><td>4</td><td><code style="color:var(--blue)">SKU</code></td><td style="font-family:monospace;font-size:11px;color:var(--sub)">KN000278</td><td style="color:var(--muted)">Kode SKU produk</td></tr>
+            <tr><td>5</td><td><code style="color:var(--blue)">BARANG</code></td><td>HEMATO NAGET AYAM 1 KG</td><td style="color:var(--muted)">Nama produk lengkap</td></tr>
+            <tr><td>6</td><td><code style="color:var(--blue)">PEMBELIAN (JUMLAH)</code></td><td>318</td><td style="color:var(--muted)">Qty dalam satuan pcs/unit</td></tr>
+            <tr><td>7</td><td><code style="color:var(--blue)">PEMBELIAN (NILAI)</code></td><td>10.885.771</td><td style="color:var(--muted)">Nilai dalam Rupiah</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL 2: PREVIEW -->
+  <div id="panel-preview" class="hidden">
+    <div id="file-info-box"></div>
+
+    <!-- Log proses -->
+    <div class="card">
+      <div class="card-title">Log Proses Import</div>
+      <div class="log-box" id="log-box">Memulai proses pembacaan file...</div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-bar" style="width:0%"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:4px">
+        <span style="font-size:11px;color:var(--muted)" id="progress-text">0%</span>
+        <span style="font-size:11px;color:var(--muted)" id="row-count-text"></span>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid" id="stats-grid" style="display:none"></div>
+
+    <!-- Alert validasi -->
+    <div id="validation-alerts"></div>
+
+    <!-- Filter + preview tabel -->
+    <div class="card" id="preview-table-card" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:4px">
+        <div class="card-title" style="margin-bottom:0">Preview Data <span id="preview-count" style="color:var(--muted);font-weight:400"></span></div>
+        <div class="periode-badge" id="preview-periode-badge" style="font-size:11px"></div>
+      </div>
+      <div class="card-sub">Baris dengan SKU = "TOTAL" telah difilter otomatis. Cek data sebelum lanjut.</div>
+
+      <div class="filter-bar">
+        <select class="filter-select" id="filter-supplier" onchange="applyFilters()">
+          <option value="">Semua Supplier</option>
+        </select>
+        <select class="filter-select" id="filter-kategori" onchange="applyFilters()">
+          <option value="">Semua Kategori</option>
+        </select>
+        <input class="filter-input" id="filter-search" placeholder="Cari SKU atau nama barang..." oninput="applyFilters()">
+        <button class="btn btn-ghost" onclick="resetFilters()"><i class="ti ti-x"></i> Reset</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>ID Supplier</th>
+              <th>Nama Supplier</th>
+              <th>Kategori</th>
+              <th>SKU</th>
+              <th>Nama Barang</th>
+              <th style="text-align:right">Qty</th>
+              <th style="text-align:right">Nilai (Rp)</th>
+              <th style="text-align:right">Harga Satuan</th>
+            </tr>
+          </thead>
+          <tbody id="preview-tbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="resetImport()"><i class="ti ti-arrow-left"></i> Upload Ulang</button>
+      <button class="btn btn-primary" id="btn-next-analyze" onclick="goAnalyze()" disabled><i class="ti ti-chart-bar"></i> Lanjut ke Analisa</button>
+    </div>
+  </div>
+
+  <!-- PANEL 3: ANALISA -->
+  <div id="panel-analyze" class="hidden fade-up">
+
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+      <div>
+        <div class="page-title" style="font-size:16px">Analisa Data Pembelian</div>
+        <div class="page-sub" style="margin-bottom:0">Ringkasan otomatis dari data yang diimport</div>
+      </div>
+      <div class="periode-badge" id="analyze-periode-badge"></div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('ringkasan',this)">📊 Ringkasan</div>
+      <div class="tab" onclick="switchTab('supplier',this)">🏪 Per Supplier</div>
+      <div class="tab" onclick="switchTab('kategori',this)">📦 Per Kategori</div>
+      <div class="tab" onclick="switchTab('produk',this)">🏷 Per Produk</div>
+      <div class="tab" onclick="switchTab('pareto',this)">🥧 Pareto</div>
+    </div>
+
+    <!-- TAB: RINGKASAN -->
+    <div id="tab-ringkasan">
+      <div class="summary-grid" id="summary-grid"></div>
+      <div class="card">
+        <div class="card-title">Periode & Sumber Data</div>
+        <div id="source-info" style="font-size:13px;color:var(--sub);line-height:1.8"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Distribusi Nilai Pembelian per Kategori</div>
+        <div id="category-chart"></div>
+      </div>
+    </div>
+
+    <!-- TAB: SUPPLIER -->
+    <div id="tab-supplier" class="hidden">
+      <div class="card">
+        <div class="card-title">Ranking Supplier — Nilai Pembelian</div>
+        <div class="card-sub">Urutkan berdasarkan total nilai pembelian</div>
+        <div id="supplier-list"></div>
+      </div>
+    </div>
+
+    <!-- TAB: KATEGORI -->
+    <div id="tab-kategori" class="hidden">
+      <div class="card">
+        <div class="card-title">Analisa per Kategori Barang</div>
+        <div id="kategori-table"></div>
+      </div>
+    </div>
+
+    <!-- TAB: PRODUK -->
+    <div id="tab-produk" class="hidden">
+      <div class="filter-bar">
+        <select class="filter-select" id="produk-filter-sup" onchange="renderProdukTab()">
+          <option value="">Semua Supplier</option>
+        </select>
+        <select class="filter-select" id="produk-filter-kat" onchange="renderProdukTab()">
+          <option value="">Semua Kategori</option>
+        </select>
+        <input class="filter-input" id="produk-search" placeholder="Cari produk..." oninput="renderProdukTab()">
+      </div>
+      <div class="card">
+        <div class="card-title">Detail Produk</div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>#</th><th>SKU</th><th>Nama Barang</th><th>Kategori</th><th>Supplier</th><th style="text-align:right">Total Qty</th><th style="text-align:right">Total Nilai</th><th style="text-align:right">Harga Satuan</th></tr></thead>
+          <tbody id="produk-tbody"></tbody>
+        </table></div>
+        <div class="pagination" id="produk-pagination"></div>
+      </div>
+    </div>
+
+    <!-- TAB: PARETO -->
+    <div id="tab-pareto" class="hidden">
+      <div class="alert alert-amber">
+        <i class="ti ti-info-circle" style="font-size:16px;flex-shrink:0"></i>
+        <div>Pareto 80/20 — produk yang masuk kategori A (kumulatif ≤80% nilai) adalah yang paling kritikal untuk dijaga stok dan hubungan suppliernya.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Pareto Produk — Berdasarkan Nilai Pembelian</div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>#</th><th>SKU</th><th>Nama Barang</th><th>Kategori</th><th style="text-align:right">Nilai</th><th style="text-align:right">% Nilai</th><th style="text-align:right">% Kumulatif</th><th>Pareto</th></tr></thead>
+          <tbody id="pareto-tbody"></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Pareto Supplier — Berdasarkan Nilai Pembelian</div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>#</th><th>Supplier</th><th style="text-align:right">Nilai</th><th style="text-align:right">%</th><th style="text-align:right">% Kumulatif</th><th>Kategori</th></tr></thead>
+          <tbody id="pareto-sup-tbody"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goPreview()"><i class="ti ti-arrow-left"></i> Kembali</button>
+      <button class="btn btn-green" onclick="goFinish()"><i class="ti ti-check"></i> Selesai & Simpan</button>
+      <div class="export-row" style="margin-left:auto">
+        <button class="btn btn-ghost" onclick="exportCSV()"><i class="ti ti-file-text"></i> Export CSV</button>
+        <button class="btn btn-ghost" onclick="exportJSON()"><i class="ti ti-braces"></i> Export JSON</button>
+        <button class="btn btn-ghost" onclick="printReport()"><i class="ti ti-printer"></i> Print</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL 4: SELESAI -->
+  <div id="panel-finish" class="hidden fade-up">
+    <div class="card" style="text-align:center;padding:40px">
+      <div style="font-size:60px;margin-bottom:16px">✅</div>
+      <div style="font-size:22px;font-weight:700;color:#F1F5F9;margin-bottom:8px">Import Berhasil!</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:24px" id="finish-msg"></div>
+      <div class="summary-grid" id="finish-stats" style="max-width:700px;margin:0 auto 24px;grid-template-columns:repeat(3,1fr)"></div>
+      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="resetImport()"><i class="ti ti-upload"></i> Import File Baru</button>
+        <button class="btn btn-ghost" onclick="goAnalyze()"><i class="ti ti-chart-bar"></i> Lihat Analisa</button>
+        <button class="btn btn-ghost" onclick="exportCSV()"><i class="ti ti-file-text"></i> Export CSV</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<script>
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let allData = [];          // cleaned rows
+let filteredData = [];     // after filter
+let currentPage = 1;
+const PAGE_SIZE = 50;
+let produkPage = 1;
+const PRODUK_PAGE_SIZE = 50;
+let periodeData = { mulai:'', selesai:'', label:'' };  // periode info
+
+// Set default periode: bulan ini
+(function setDefaultPeriode(){
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth();
+  const firstDay = new Date(y, m, 1);
+  const lastDay  = new Date(y, m+1, 0);
+  const fmt2 = d => d.toISOString().split('T')[0];
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('tgl-mulai').value  = fmt2(firstDay);
+    document.getElementById('tgl-selesai').value = fmt2(lastDay);
+  });
+  // also set after parse since DOMContentLoaded may already be fired
+  setTimeout(() => {
+    const a = document.getElementById('tgl-mulai');
+    const b = document.getElementById('tgl-selesai');
+    if (a && !a.value) a.value = fmt2(firstDay);
+    if (b && !b.value) b.value = fmt2(lastDay);
+  }, 0);
+})();
+
+// ─── DRAG & DROP ─────────────────────────────────────────────────────────────
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f) handleFile(f);
+});
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+const fmt = n => new Intl.NumberFormat('id-ID').format(Math.round(n));
+const fmtM = n => {
+  if (n >= 1e9) return (n/1e9).toFixed(2) + ' M';
+  if (n >= 1e6) return (n/1e6).toFixed(2) + ' Jt';
+  return fmt(n);
+};
+const pct = (a,b) => b ? ((a/b)*100).toFixed(1) : '0.0';
+const catBadge = cat => `<span class="badge cat-${cat||'OI'}">${cat||'—'}</span>`;
+const progBar = (w, color, h=6) => `<div style="background:#0F172A;border-radius:3px;height:${h}px;overflow:hidden"><div style="width:${Math.min(w,100)}%;height:100%;border-radius:3px;background:${color};transition:width .4s"></div></div>`;
+
+function log(msg, type='') {
+  const el = document.getElementById('log-box');
+  el.innerHTML += `<div class="log-${type||'info'}">${new Date().toLocaleTimeString('id-ID')} — ${msg}</div>`;
+  el.scrollTop = el.scrollHeight;
+}
+function setProgress(p, label='') {
+  document.getElementById('progress-bar').style.width = p + '%';
+  document.getElementById('progress-text').textContent = Math.round(p) + '%' + (label ? ' — ' + label : '');
+}
+function setStep(n) {
+  for (let i=1;i<=4;i++) {
+    const el = document.getElementById('step'+i);
+    el.className = 'step' + (i<n?' done':i===n?' active':'');
+  }
+}
+
+// ─── HANDLE FILE ─────────────────────────────────────────────────────────────
+function formatTgl(str) {
+  if (!str) return '';
+  const [y,m,d] = str.split('-');
+  const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'];
+  return `${d} ${months[parseInt(m,10)-1]} ${y}`;
+}
+function getDurasi(a, b) {
+  if (!a || !b) return '';
+  const ms = new Date(b) - new Date(a);
+  const days = Math.round(ms / 86400000);
+  if (days < 0) return '';
+  if (days === 0) return '1 hari';
+  if (days < 31) return `${days+1} hari`;
+  const months = Math.round(days / 30);
+  return `${months} bulan`;
+}
+
+function handleFile(file) {
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['xlsx','xls'].includes(ext)) {
+    alert('Format file tidak didukung. Gunakan .xlsx atau .xls');
+    return;
+  }
+
+  // Validate periode
+  const mulai   = document.getElementById('tgl-mulai').value;
+  const selesai = document.getElementById('tgl-selesai').value;
+  const warn = document.getElementById('periode-warning');
+  if (!mulai || !selesai) {
+    warn.style.display = 'flex';
+    document.getElementById('tgl-mulai').focus();
+    return;
+  }
+  if (new Date(selesai) < new Date(mulai)) {
+    warn.innerHTML = '<i class="ti ti-alert-triangle" style="font-size:16px;flex-shrink:0"></i><div>Tanggal Selesai tidak boleh lebih awal dari Tanggal Mulai.</div>';
+    warn.style.display = 'flex';
+    return;
+  }
+  warn.style.display = 'none';
+  periodeData = {
+    mulai,
+    selesai,
+    label: `${formatTgl(mulai)} — ${formatTgl(selesai)}`,
+    durasi: getDurasi(mulai, selesai)
+  };
+
+  // Switch panel
+  document.getElementById('panel-upload').classList.add('hidden');
+  document.getElementById('panel-preview').classList.remove('hidden');
+  setStep(2);
+
+  // Show file info
+  document.getElementById('file-info-box').innerHTML = `
+    <div class="file-info" style="flex-wrap:wrap;gap:10px">
+      <div class="file-icon-wrap"><i class="ti ti-file-spreadsheet" style="font-size:20px;color:var(--blue)"></i></div>
+      <div style="flex:1;min-width:160px">
+        <div class="file-name">${file.name}</div>
+        <div class="file-meta">${(file.size/1024).toFixed(1)} KB · ${ext.toUpperCase()} · ${new Date(file.lastModified).toLocaleDateString('id-ID')}</div>
+      </div>
+      <div class="periode-badge"><i class="ti ti-calendar" style="font-size:14px"></i> ${periodeData.label} <span style="opacity:.6;font-weight:400">(${periodeData.durasi})</span></div>
+      <div><span class="badge" style="background:rgba(245,158,11,.15);color:var(--amber);border:1px solid rgba(245,158,11,.3)"><i class="ti ti-loader" style="font-size:12px"></i> Memproses...</span></div>
+    </div>`;
+
+  setProgress(10, 'Membaca file...');
+  log(`Membaca file: <strong>${file.name}</strong> (${(file.size/1024).toFixed(1)} KB)`, 'info');
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      setProgress(30, 'Parsing Excel...');
+      log('Parsing workbook Excel...', 'info');
+
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const sheetName = wb.SheetNames[0];
+      log(`Sheet ditemukan: <strong>${sheetName}</strong>`, 'ok');
+      setProgress(50, 'Membaca sheet...');
+
+      const ws = wb.Sheets[sheetName];
+      const raw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+      log(`Total baris raw: <strong>${raw.length}</strong>`, 'info');
+      setProgress(65, 'Mendeteksi kolom...');
+
+      processRawData(raw, file.name);
+    } catch(err) {
+      log('ERROR: ' + err.message, 'err');
+      setProgress(100, 'Gagal');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ─── PROCESS RAW DATA ────────────────────────────────────────────────────────
+function processRawData(raw, fileName) {
+  // Find header row
+  let headerIdx = -1;
+  let colMap = {};
+
+  for (let i = 0; i < Math.min(10, raw.length); i++) {
+    const row = raw[i].map(c => String(c||'').toUpperCase().trim());
+    // Look for key columns
+    const hasSupplier = row.some(c => c.includes('SUPPLIER') || c.includes('NAMA'));
+    const hasQty = row.some(c => c.includes('JUMLAH') || c.includes('QTY'));
+    const hasNilai = row.some(c => c.includes('NILAI'));
+    if (hasSupplier && (hasQty || hasNilai)) {
+      headerIdx = i;
+      row.forEach((c, j) => {
+        if (c.includes('ID') && c.includes('SUPPLIER')) colMap.idSup = j;
+        else if (c.includes('NAMA') && c.includes('SUPPLIER')) colMap.namaSup = j;
+        else if (c === 'KATEGORI' || c.includes('KATEGORI')) colMap.kat = j;
+        else if (c === 'SKU') colMap.sku = j;
+        else if (c === 'BARANG' || (c.includes('NAMA') && c.includes('BARANG'))) colMap.barang = j;
+        else if (c.includes('JUMLAH') || c === 'QTY') colMap.qty = j;
+        else if (c.includes('NILAI') || c.includes('HARGA')) colMap.nilai = j;
+      });
+      break;
+    }
+  }
+
+  // Fallback: assume standard column order if header not cleanly found
+  // ID SUPPLIER | NAMA SUPPLIER | KATEGORI | SKU | BARANG | QTY | NILAI
+  if (Object.keys(colMap).length < 4) {
+    colMap = { idSup:0, namaSup:1, kat:2, sku:3, barang:4, qty:5, nilai:6 };
+    headerIdx = headerIdx < 0 ? 0 : headerIdx;
+    log('Header tidak ditemukan secara eksplisit — menggunakan urutan kolom default', 'warn');
+  } else {
+    log(`Header ditemukan di baris ${headerIdx+1}. Kolom terdeteksi: ${Object.keys(colMap).join(', ')}`, 'ok');
+  }
+
+  setProgress(75, 'Memfilter data...');
+
+  // Parse data rows
+  const cleaned = [];
+  let skipped = 0, warnings = 0;
+
+  for (let i = headerIdx + 1; i < raw.length; i++) {
+    const row = raw[i];
+    if (!row || row.every(c => c === '' || c === null)) continue;
+
+    const idSup = String(row[colMap.idSup]||'').trim();
+    const namaSup = String(row[colMap.namaSup]||'').trim();
+    const kat = String(row[colMap.kat]||'').trim();
+    const skuVal = String(row[colMap.sku]||'').trim();
+    const barang = String(row[colMap.barang]||'').trim();
+    const qtyRaw = row[colMap.qty];
+    const nilaiRaw = row[colMap.nilai];
+
+    // Skip total rows
+    if (skuVal === 'TOTAL' || kat === 'TOTAL' || barang === '' || skuVal === '') {
+      skipped++;
+      continue;
+    }
+    // Skip if no supplier
+    if (!namaSup || namaSup === 'TOTAL') { skipped++; continue; }
+
+    const qty = parseFloat(String(qtyRaw).replace(/[^0-9.-]/g,'')) || 0;
+    const nilai = parseFloat(String(nilaiRaw).replace(/[^0-9.-]/g,'')) || 0;
+
+    if (qty === 0 && nilai === 0) { warnings++; continue; }
+
+    const hargaSat = qty > 0 ? nilai / qty : 0;
+
+    cleaned.push({ idSup, namaSup, kat, sku: skuVal, barang, qty, nilai, hargaSat });
+  }
+
+  setProgress(90, 'Menyiapkan tampilan...');
+  log(`Data valid: <strong>${cleaned.length}</strong> baris`, 'ok');
+  log(`Baris dilewati (TOTAL/kosong): <strong>${skipped}</strong>`, 'warn');
+  if (warnings > 0) log(`Baris qty & nilai = 0: <strong>${warnings}</strong>`, 'warn');
+
+  allData = cleaned;
+  filteredData = [...cleaned];
+
+  setProgress(100, 'Selesai!');
+  log(`✅ Proses selesai! <strong>${cleaned.length}</strong> baris siap ditampilkan`, 'ok');
+
+  // Stats
+  const uniqueSup = new Set(cleaned.map(r=>r.idSup)).size;
+  const uniqueKat = new Set(cleaned.map(r=>r.kat)).size;
+  const uniqueSku = new Set(cleaned.map(r=>r.sku)).size;
+  const totalNilai = cleaned.reduce((a,b)=>a+b.nilai,0);
+  const totalQty = cleaned.reduce((a,b)=>a+b.qty,0);
+
+  document.getElementById('row-count-text').textContent = `${cleaned.length} baris valid`;
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card"><div class="stat-val" style="color:var(--blue)">${cleaned.length}</div><div class="stat-label">Baris Data</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--purple)">${uniqueSup}</div><div class="stat-label">Supplier</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--amber)">${uniqueKat}</div><div class="stat-label">Kategori</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--green)">${uniqueSku}</div><div class="stat-label">SKU Unik</div></div>
+  `;
+  document.getElementById('stats-grid').style.display = '';
+
+  // Validation alerts
+  let alerts = '';
+  if (warnings > 0) alerts += `<div class="alert alert-amber"><i class="ti ti-alert-triangle" style="font-size:16px;flex-shrink:0"></i><div>${warnings} baris ditemukan dengan qty dan nilai = 0. Baris ini tidak ditampilkan. Periksa sumber data.</div></div>`;
+  if (uniqueSup > 0) alerts += `<div class="alert alert-green"><i class="ti ti-check" style="font-size:16px;flex-shrink:0"></i><div>Data valid: <strong>${cleaned.length} transaksi</strong> dari <strong>${uniqueSup} supplier</strong>, <strong>${uniqueSku} SKU</strong>, total nilai <strong>Rp ${fmt(totalNilai)}</strong></div></div>`;
+  document.getElementById('validation-alerts').innerHTML = alerts;
+
+  // Populate filters
+  const supOpts = [...new Set(cleaned.map(r=>r.namaSup))].sort();
+  const katOpts = [...new Set(cleaned.map(r=>r.kat))].sort();
+  const supSel = document.getElementById('filter-supplier');
+  const katSel = document.getElementById('filter-kategori');
+  supOpts.forEach(s => { const o=document.createElement('option');o.value=s;o.textContent=s;supSel.appendChild(o); });
+  katOpts.forEach(k => { const o=document.createElement('option');o.value=k;o.textContent=k;katSel.appendChild(o); });
+
+  // Also populate produk tab filters
+  const ps = document.getElementById('produk-filter-sup');
+  const pk = document.getElementById('produk-filter-kat');
+  supOpts.forEach(s => { const o=document.createElement('option');o.value=s;o.textContent=s;ps.appendChild(o); });
+  katOpts.forEach(k => { const o=document.createElement('option');o.value=k;o.textContent=k;pk.appendChild(o); });
+
+  document.getElementById('preview-count').textContent = `(${cleaned.length} baris)`;
+  document.getElementById('preview-table-card').style.display = '';
+  document.getElementById('preview-periode-badge').innerHTML = `<i class="ti ti-calendar" style="font-size:13px"></i> ${periodeData.label}`;
+  document.getElementById('btn-next-analyze').disabled = false;
+  document.getElementById('status-badge').textContent = `${cleaned.length} Baris Dimuat`;
+  document.getElementById('status-badge').style.cssText = 'background:rgba(16,185,129,.15);color:var(--green);border:1px solid rgba(16,185,129,.3)';
+
+  currentPage = 1;
+  renderPreviewTable();
+}
+
+// ─── PREVIEW TABLE ────────────────────────────────────────────────────────────
+function renderPreviewTable() {
+  const start = (currentPage-1)*PAGE_SIZE;
+  const page = filteredData.slice(start, start+PAGE_SIZE);
+
+  document.getElementById('preview-tbody').innerHTML = page.map((r, i) => `<tr>
+    <td style="color:var(--muted)">${start+i+1}</td>
+    <td><span class="td-id">${r.idSup}</span></td>
+    <td style="font-weight:600;min-width:130px">${r.namaSup}</td>
+    <td>${catBadge(r.kat)}</td>
+    <td><span class="td-sku">${r.sku}</span></td>
+    <td style="min-width:180px">${r.barang}</td>
+    <td style="text-align:right;font-weight:600">${fmt(r.qty)}</td>
+    <td style="text-align:right;font-weight:600">Rp ${fmt(r.nilai)}</td>
+    <td style="text-align:right;color:var(--muted)">Rp ${fmt(r.hargaSat)}</td>
+  </tr>`).join('');
+
+  renderPagination();
+}
+
+function renderPagination() {
+  const total = filteredData.length;
+  const pages = Math.ceil(total/PAGE_SIZE);
+  let html = `<span class="page-info">Menampilkan ${Math.min((currentPage-1)*PAGE_SIZE+1,total)}–${Math.min(currentPage*PAGE_SIZE,total)} dari ${total} baris</span>`;
+  html += '<div class="page-btns">';
+  html += `<button class="page-btn" ${currentPage===1?'disabled':''} onclick="goPage(${currentPage-1})">‹</button>`;
+
+  const start = Math.max(1, currentPage-2);
+  const end = Math.min(pages, start+4);
+  for (let p=start;p<=end;p++) {
+    html += `<button class="page-btn ${p===currentPage?'cur':''}" onclick="goPage(${p})">${p}</button>`;
+  }
+  html += `<button class="page-btn" ${currentPage===pages?'disabled':''} onclick="goPage(${currentPage+1})">›</button>`;
+  html += '</div>';
+  document.getElementById('pagination').innerHTML = html;
+}
+
+function goPage(p) { currentPage=p; renderPreviewTable(); }
+
+function applyFilters() {
+  const sup = document.getElementById('filter-supplier').value;
+  const kat = document.getElementById('filter-kategori').value;
+  const q = document.getElementById('filter-search').value.toLowerCase();
+  filteredData = allData.filter(r =>
+    (!sup || r.namaSup===sup) &&
+    (!kat || r.kat===kat) &&
+    (!q || r.sku.toLowerCase().includes(q) || r.barang.toLowerCase().includes(q) || r.namaSup.toLowerCase().includes(q))
+  );
+  currentPage = 1;
+  document.getElementById('preview-count').textContent = `(${filteredData.length} dari ${allData.length} baris)`;
+  renderPreviewTable();
+}
+
+function resetFilters() {
+  document.getElementById('filter-supplier').value='';
+  document.getElementById('filter-kategori').value='';
+  document.getElementById('filter-search').value='';
+  filteredData = [...allData];
+  currentPage = 1;
+  document.getElementById('preview-count').textContent = `(${allData.length} baris)`;
+  renderPreviewTable();
+}
+
+// ─── ANALYZE ─────────────────────────────────────────────────────────────────
+function goAnalyze() {
+  document.getElementById('panel-preview').classList.add('hidden');
+  document.getElementById('panel-analyze').classList.remove('hidden');
+  setStep(3);
+  buildAnalysis();
+}
+function goPreview() {
+  document.getElementById('panel-analyze').classList.add('hidden');
+  document.getElementById('panel-preview').classList.remove('hidden');
+  setStep(2);
+}
+function goFinish() {
+  document.getElementById('panel-analyze').classList.add('hidden');
+  document.getElementById('panel-finish').classList.remove('hidden');
+  setStep(4);
+  const totalNilai = allData.reduce((a,b)=>a+b.nilai,0);
+  const totalQty = allData.reduce((a,b)=>a+b.qty,0);
+  const uniqueSup = new Set(allData.map(r=>r.idSup)).size;
+  const uniqueSku = new Set(allData.map(r=>r.sku)).size;
+  document.getElementById('finish-msg').innerHTML = `
+    <div style="margin-bottom:10px">${allData.length} transaksi dari ${uniqueSup} supplier, ${uniqueSku} SKU berhasil diimport.</div>
+    <div class="periode-badge" style="justify-content:center;font-size:12px"><i class="ti ti-calendar" style="font-size:14px"></i> Periode: <strong>${periodeData.label}</strong> &nbsp;·&nbsp; ${periodeData.durasi}</div>
+  `;
+  document.getElementById('finish-stats').innerHTML = `
+    <div class="sum-card"><div class="sum-label">Total Transaksi</div><div class="sum-val" style="color:var(--blue)">${allData.length}</div></div>
+    <div class="sum-card"><div class="sum-label">Total Nilai</div><div class="sum-val" style="color:var(--green)">Rp ${fmtM(totalNilai)}</div></div>
+    <div class="sum-card"><div class="sum-label">Total QTY</div><div class="sum-val" style="color:var(--amber)">${fmt(totalQty)}</div></div>
+    <div class="sum-card"><div class="sum-label">Mulai Periode</div><div class="sum-val" style="color:var(--purple);font-size:14px">${formatTgl(periodeData.mulai)}</div></div>
+    <div class="sum-card"><div class="sum-label">Selesai Periode</div><div class="sum-val" style="color:var(--purple);font-size:14px">${formatTgl(periodeData.selesai)}</div></div>
+    <div class="sum-card"><div class="sum-label">Durasi</div><div class="sum-val" style="color:var(--teal);font-size:16px">${periodeData.durasi}</div></div>
+  `;
+  document.getElementById('status-badge').textContent = '✓ Import Selesai';
+}
+
+function buildAnalysis() {
+  // Update periode badge in analyze panel
+  const pb = document.getElementById('analyze-periode-badge');
+  if (pb) pb.innerHTML = `<i class="ti ti-calendar" style="font-size:14px"></i> ${periodeData.label} <span style="opacity:.6;font-weight:400">(${periodeData.durasi})</span>`;
+  const totalNilai = allData.reduce((a,b)=>a+b.nilai,0);
+  const totalQty = allData.reduce((a,b)=>a+b.qty,0);
+  const uniqueSup = new Set(allData.map(r=>r.idSup)).size;
+  const uniqueKat = new Set(allData.map(r=>r.kat)).size;
+  const uniqueSku = new Set(allData.map(r=>r.sku)).size;
+
+  // Summary grid
+  document.getElementById('summary-grid').innerHTML = `
+    <div class="sum-card"><div class="sum-label">Total Nilai Pembelian</div><div class="sum-val" style="color:var(--green)">Rp ${fmtM(totalNilai)}</div></div>
+    <div class="sum-card"><div class="sum-label">Total QTY</div><div class="sum-val" style="color:var(--blue)">${fmt(totalQty)}</div></div>
+    <div class="sum-card"><div class="sum-label">Jumlah Supplier</div><div class="sum-val" style="color:var(--purple)">${uniqueSup}</div></div>
+    <div class="sum-card"><div class="sum-label">Jumlah SKU</div><div class="sum-val" style="color:var(--amber)">${uniqueSku}</div></div>
+    <div class="sum-card"><div class="sum-label">Jumlah Kategori</div><div class="sum-val" style="color:var(--teal)">${uniqueKat}</div></div>
+    <div class="sum-card"><div class="sum-label">Rata-rata Nilai/SKU</div><div class="sum-val" style="color:var(--rose)">Rp ${fmtM(totalNilai/uniqueSku)}</div></div>
+  `;
+
+  // Source info
+  document.getElementById('source-info').innerHTML = `
+    <div style="background:#0F172A;border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <div class="periode-badge"><i class="ti ti-calendar-stats" style="font-size:15px"></i> Periode: <strong>${periodeData.label}</strong></div>
+      ${periodeData.durasi ? `<span style="font-size:12px;color:var(--muted)">Durasi: <strong style="color:var(--text)">${periodeData.durasi}</strong></span>` : ''}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px">
+      <div style="font-size:13px;color:var(--sub)">📦 <strong style="color:var(--text)">${allData.length}</strong> baris transaksi</div>
+      <div style="font-size:13px;color:var(--sub)">🏪 <strong style="color:var(--text)">${uniqueSup}</strong> supplier aktif</div>
+      <div style="font-size:13px;color:var(--sub)">🏷 <strong style="color:var(--text)">${uniqueSku}</strong> SKU berbeda</div>
+      <div style="font-size:13px;color:var(--sub)">📂 <strong style="color:var(--text)">${uniqueKat}</strong> kategori barang</div>
+      <div style="font-size:13px;color:var(--sub)">💰 Total Nilai: <strong style="color:var(--green)">Rp ${fmt(totalNilai)}</strong></div>
+      <div style="font-size:13px;color:var(--sub)">📦 Total QTY: <strong style="color:var(--blue)">${fmt(totalQty)}</strong> pcs</div>
+    </div>
+  `;
+
+  // Category chart (SVG bar)
+  buildCategoryChart(totalNilai);
+  renderSupplierTab();
+  renderKategoriTab();
+  renderProdukTab();
+  renderParetoTab();
+}
+
+function buildCategoryChart(totalNilai) {
+  // Group by kategori
+  const byKat = {};
+  allData.forEach(r => {
+    if (!byKat[r.kat]) byKat[r.kat] = { nilai:0, qty:0 };
+    byKat[r.kat].nilai += r.nilai;
+    byKat[r.kat].qty += r.qty;
+  });
+  const sorted = Object.entries(byKat).sort((a,b)=>b[1].nilai-a[1].nilai);
+  const max = sorted[0][1].nilai;
+  const colors = ['#3B82F6','#10B981','#A78BFA','#F59E0B','#F43F5E','#14B8A6','#38BDF8','#4ADE80','#FB923C','#F472B6','#A3E635','#34D399'];
+
+  document.getElementById('category-chart').innerHTML = sorted.map(([kat, d], i) => `
+    <div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:12px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="badge cat-${kat}">${kat}</span>
+          <span style="color:var(--sub)">${pct(d.nilai,totalNilai)}%</span>
+        </div>
+        <span style="color:#F1F5F9;font-weight:600">Rp ${fmtM(d.nilai)}</span>
+      </div>
+      ${progBar(pct(d.nilai,max),colors[i%colors.length],10)}
+      <div style="font-size:10px;color:var(--muted);margin-top:3px">QTY: ${fmt(d.qty)} pcs</div>
+    </div>
+  `).join('');
+}
+
+function renderSupplierTab() {
+  const bySup = {};
+  allData.forEach(r => {
+    if (!bySup[r.idSup]) bySup[r.idSup] = { name:r.namaSup, nilai:0, qty:0, skus:new Set() };
+    bySup[r.idSup].nilai += r.nilai;
+    bySup[r.idSup].qty += r.qty;
+    bySup[r.idSup].skus.add(r.sku);
+  });
+  const sorted = Object.values(bySup).sort((a,b)=>b.nilai-a.nilai);
+  const max = sorted[0].nilai;
+  const totalNilai = sorted.reduce((a,b)=>a+b.nilai,0);
+  const colors = ['#3B82F6','#10B981','#A78BFA','#F59E0B','#F43F5E','#14B8A6','#38BDF8','#4ADE80','#FB923C','#F472B6'];
+
+  document.getElementById('supplier-list').innerHTML = sorted.map((s,i) => `
+    <div class="sup-row">
+      <div style="width:28px;text-align:center;color:var(--muted);font-weight:700;font-size:13px;flex-shrink:0">${i+1}</div>
+      <div class="sup-name">${s.name}</div>
+      <div class="sup-bar-wrap">${progBar(pct(s.nilai,max),colors[i%colors.length],8)}</div>
+      <div class="sup-qty" style="color:var(--muted)">${fmt(s.qty)} pcs</div>
+      <div class="sup-val">Rp ${fmtM(s.nilai)}</div>
+      <div style="min-width:50px;text-align:right;font-size:11px;color:var(--muted)">${pct(s.nilai,totalNilai)}%</div>
+    </div>
+  `).join('');
+}
+
+function renderKategoriTab() {
+  const byKat = {};
+  allData.forEach(r => {
+    if (!byKat[r.kat]) byKat[r.kat] = { nilai:0, qty:0, sups:new Set(), skus:new Set() };
+    byKat[r.kat].nilai += r.nilai;
+    byKat[r.kat].qty += r.qty;
+    byKat[r.kat].sups.add(r.namaSup);
+    byKat[r.kat].skus.add(r.sku);
+  });
+  const sorted = Object.entries(byKat).sort((a,b)=>b[1].nilai-a[1].nilai);
+  const totalNilai = sorted.reduce((a,b)=>a+b[1].nilai,0);
+
+  document.getElementById('kategori-table').innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Kategori</th><th style="text-align:right">Total Nilai</th><th style="text-align:right">Total QTY</th><th style="text-align:right">% Nilai</th><th style="text-align:right">Jml Supplier</th><th style="text-align:right">Jml SKU</th></tr></thead>
+    <tbody>${sorted.map(([kat,d],i)=>`<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td>${catBadge(kat)}</td>
+      <td style="text-align:right;font-weight:700">Rp ${fmt(d.nilai)}</td>
+      <td style="text-align:right">${fmt(d.qty)}</td>
+      <td style="text-align:right">
+        <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px">
+          ${progBar(pct(d.nilai,totalNilai),'var(--blue)',5)}
+          <span style="font-size:11px;min-width:36px">${pct(d.nilai,totalNilai)}%</span>
+        </div>
+      </td>
+      <td style="text-align:right">${d.sups.size}</td>
+      <td style="text-align:right">${d.skus.size}</td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+function renderProdukTab() {
+  const supF = document.getElementById('produk-filter-sup').value;
+  const katF = document.getElementById('produk-filter-kat').value;
+  const q = (document.getElementById('produk-search').value||'').toLowerCase();
+
+  const bySku = {};
+  allData.forEach(r => {
+    if (supF && r.namaSup!==supF) return;
+    if (katF && r.kat!==katF) return;
+    if (q && !r.sku.toLowerCase().includes(q) && !r.barang.toLowerCase().includes(q)) return;
+    if (!bySku[r.sku]) bySku[r.sku] = { sku:r.sku, barang:r.barang, kat:r.kat, sup:r.namaSup, nilai:0, qty:0 };
+    bySku[r.sku].nilai += r.nilai;
+    bySku[r.sku].qty += r.qty;
+  });
+  const sorted = Object.values(bySku).sort((a,b)=>b.nilai-a.nilai);
+  const total = sorted.length;
+  const start = (produkPage-1)*PRODUK_PAGE_SIZE;
+  const page = sorted.slice(start, start+PRODUK_PAGE_SIZE);
+
+  document.getElementById('produk-tbody').innerHTML = page.map((p,i)=>`<tr>
+    <td style="color:var(--muted)">${start+i+1}</td>
+    <td><span class="td-sku">${p.sku}</span></td>
+    <td style="min-width:180px;font-weight:600">${p.barang}</td>
+    <td>${catBadge(p.kat)}</td>
+    <td style="color:var(--blue);font-size:11px;min-width:120px">${p.sup}</td>
+    <td style="text-align:right;font-weight:600">${fmt(p.qty)}</td>
+    <td style="text-align:right;font-weight:700">Rp ${fmt(p.nilai)}</td>
+    <td style="text-align:right;color:var(--muted)">Rp ${fmt(p.qty>0?p.nilai/p.qty:0)}</td>
+  </tr>`).join('');
+
+  // Produk pagination
+  const pages = Math.ceil(total/PRODUK_PAGE_SIZE);
+  let ph = `<span class="page-info">${Math.min(start+1,total)}–${Math.min(start+PRODUK_PAGE_SIZE,total)} dari ${total}</span><div class="page-btns">`;
+  ph += `<button class="page-btn" ${produkPage===1?'disabled':''} onclick="produkGoPage(${produkPage-1})">‹</button>`;
+  for (let p=Math.max(1,produkPage-2);p<=Math.min(pages,produkPage+2);p++) ph += `<button class="page-btn ${p===produkPage?'cur':''}" onclick="produkGoPage(${p})">${p}</button>`;
+  ph += `<button class="page-btn" ${produkPage===pages||pages===0?'disabled':''} onclick="produkGoPage(${produkPage+1})">›</button></div>`;
+  document.getElementById('produk-pagination').innerHTML = ph;
+}
+function produkGoPage(p) { produkPage=p; renderProdukTab(); }
+
+function renderParetoTab() {
+  // Pareto by product
+  const bySku = {};
+  allData.forEach(r => {
+    if (!bySku[r.sku]) bySku[r.sku] = { sku:r.sku, barang:r.barang, kat:r.kat, nilai:0 };
+    bySku[r.sku].nilai += r.nilai;
+  });
+  const totalNilai = allData.reduce((a,b)=>a+b.nilai,0);
+  let cumPct = 0;
+  const sorted = Object.values(bySku).sort((a,b)=>b.nilai-a.nilai);
+  document.getElementById('pareto-tbody').innerHTML = sorted.map((p,i) => {
+    const pctV = (p.nilai/totalNilai*100).toFixed(2);
+    cumPct += parseFloat(pctV);
+    const cat = cumPct <= 80 ? 'A' : cumPct <= 95 ? 'B' : 'C';
+    const catC = cat==='A'?'var(--green)':cat==='B'?'var(--amber)':'var(--rose)';
+    return `<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td><span class="td-sku">${p.sku}</span></td>
+      <td style="min-width:180px;font-weight:600">${p.barang}</td>
+      <td>${catBadge(p.kat)}</td>
+      <td style="text-align:right;font-weight:700">Rp ${fmt(p.nilai)}</td>
+      <td style="text-align:right">${pctV}%</td>
+      <td style="text-align:right;color:${cat==='A'?'var(--green)':cat==='B'?'var(--amber)':'var(--rose)'};font-weight:700">${cumPct.toFixed(1)}%</td>
+      <td><span style="background:${catC}22;color:${catC};border:1px solid ${catC}55;border-radius:5px;padding:2px 10px;font-size:11px;font-weight:700">Kat. ${cat}</span></td>
+    </tr>`;
+  }).join('');
+
+  // Pareto by supplier
+  const bySup = {};
+  allData.forEach(r => {
+    if (!bySup[r.idSup]) bySup[r.idSup] = { name:r.namaSup, nilai:0 };
+    bySup[r.idSup].nilai += r.nilai;
+  });
+  let cumSup = 0;
+  const sortedSup = Object.values(bySup).sort((a,b)=>b.nilai-a.nilai);
+  document.getElementById('pareto-sup-tbody').innerHTML = sortedSup.map((s,i) => {
+    const pctV = (s.nilai/totalNilai*100).toFixed(2);
+    cumSup += parseFloat(pctV);
+    const cat = cumSup <= 80 ? 'A' : cumSup <= 95 ? 'B' : 'C';
+    const catC = cat==='A'?'var(--green)':cat==='B'?'var(--amber)':'var(--rose)';
+    return `<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td style="font-weight:600;min-width:150px">${s.name}</td>
+      <td style="text-align:right;font-weight:700">Rp ${fmt(s.nilai)}</td>
+      <td style="text-align:right">${pctV}%</td>
+      <td style="text-align:right;color:${catC};font-weight:700">${cumSup.toFixed(1)}%</td>
+      <td><span style="background:${catC}22;color:${catC};border:1px solid ${catC}55;border-radius:5px;padding:2px 10px;font-size:11px;font-weight:700">Kat. ${cat}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  ['ringkasan','supplier','kategori','produk','pareto'].forEach(t => {
+    document.getElementById('tab-'+t).classList.toggle('hidden', t!==name);
+  });
+  document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ─── EXPORT ───────────────────────────────────────────────────────────────────
+function exportCSV() {
+  if (!allData.length) return;
+  const header = ['ID_SUPPLIER','NAMA_SUPPLIER','KATEGORI','SKU','BARANG','QTY','NILAI','HARGA_SATUAN'];
+  const meta = [`# PurchasePro Export — Periode: ${periodeData.label} (${periodeData.durasi})`, `# Total: ${allData.length} transaksi`];
+  const rows = allData.map(r => [r.idSup, r.namaSup, r.kat, r.sku, `"${r.barang}"`, r.qty, Math.round(r.nilai), Math.round(r.hargaSat)]);
+  const csv = [...meta, header.join(','), ...rows.map(r=>r.join(','))].join('\n');
+  const safePeriode = periodeData.label.replace(/[^a-zA-Z0-9]/g,'_');
+  download(`purchasepro_pembelian_${safePeriode}.csv`, csv, 'text/csv');
+}
+function exportJSON() {
+  if (!allData.length) return;
+  const payload = { periode: periodeData, total_transaksi: allData.length, data: allData };
+  const safePeriode = periodeData.label.replace(/[^a-zA-Z0-9]/g,'_');
+  download(`purchasepro_pembelian_${safePeriode}.json`, JSON.stringify(payload, null, 2), 'application/json');
+}
+function download(name, data, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], {type}));
+  a.download = name; a.click();
+}
+function printReport() { window.print(); }
+
+// ─── RESET ───────────────────────────────────────────────────────────────────
+function resetImport() {
+  allData = []; filteredData = [];
+  currentPage = 1; produkPage = 1;
+  periodeData = { mulai:'', selesai:'', label:'', durasi:'' };
+
+  // Reset date inputs to current month
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  const toISO = d => d.toISOString().split('T')[0];
+  document.getElementById('tgl-mulai').value  = toISO(new Date(y, m, 1));
+  document.getElementById('tgl-selesai').value = toISO(new Date(y, m+1, 0));
+  document.getElementById('periode-warning').style.display = 'none';
+  ['panel-preview','panel-analyze','panel-finish'].forEach(id => document.getElementById(id).classList.add('hidden'));
+  document.getElementById('panel-upload').classList.remove('hidden');
+  document.getElementById('log-box').innerHTML = 'Memulai proses pembacaan file...';
+  document.getElementById('progress-bar').style.width = '0%';
+  document.getElementById('file-input').value = '';
+  document.getElementById('filter-supplier').innerHTML = '<option value="">Semua Supplier</option>';
+  document.getElementById('filter-kategori').innerHTML = '<option value="">Semua Kategori</option>';
+  document.getElementById('produk-filter-sup').innerHTML = '<option value="">Semua Supplier</option>';
+  document.getElementById('produk-filter-kat').innerHTML = '<option value="">Semua Kategori</option>';
+  document.getElementById('stats-grid').style.display = 'none';
+  document.getElementById('preview-table-card').style.display = 'none';
+  document.getElementById('btn-next-analyze').disabled = true;
+  document.getElementById('status-badge').textContent = 'Belum Ada Data';
+  document.getElementById('status-badge').style.cssText = 'background:rgba(100,116,139,.2);color:var(--sub);border:1px solid var(--border)';
+  setStep(1);
+}
+</script>
+</body>
+</html>
